@@ -118,7 +118,9 @@ int main(int argc, char *argv[])
 	if (lambda != 0.0)
 	{
 		printf("Applying Poisson noise.\n");
-		applyPoissonNoise(surWin, lambda);
+		// applyPoissonNoise(surWin, lambda);
+		applyPoissonNoise(surImage, lambda);
+		SDL_BlitSurface(surImage, NULL, surWin, NULL);
 		SDL_UpdateWindowSurface(window);
 		SDL_Delay(1500);
 	}
@@ -134,7 +136,7 @@ int main(int argc, char *argv[])
 		randY = rand() % surWin->h;
 
 		targetPixel = (Uint32*)((Uint8*)(surWin->pixels) + surWin->pitch * randY + surWin->format->BytesPerPixel * randX);
-		if (PPA_dominantChannel(surWin, randX, randY) == 1)
+		if (PPA_dominantChannel(surImage, randX, randY) == 1)
 		{
 			onCar++;
 			*targetPixel = SDL_MapRGB(surWin->format, 0, 255, 0);
