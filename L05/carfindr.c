@@ -5,8 +5,6 @@
 #include <SDL2/SDL.h>
 #include <SDL2/SDL_image.h>
 
-#define PNG_HEADER_LEN 8
-
 void PPA_dominantChannel()
 {
 

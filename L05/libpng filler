@@ -1,6 +1,8 @@
 // libpng code from: https://libpng.org/pub/png/libpng-1.4.0-manual.pdf
 #include <png.h>
 
+#define PNG_HEADER_LEN 8
+
 FILE *image = NULL;
 
 	image = fopen(argv[1], "rb");
