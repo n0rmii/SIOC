@@ -2,6 +2,7 @@
 #include <math.h>
 #include <string.h>
 #include <stdlib.h>
+#include <time.h>
 #include <SDL2/SDL.h>
 #include <SDL2/SDL_image.h>
 
@@ -66,6 +67,9 @@ void applyPoissonNoise(SDL_Surface *sur, double lambda)
 
 int main(int argc, char *argv[])
 {
+	srand(time(NULL)); // Sue me.
+	Uint32 *targetPixel;
+
 	if (argc == 2 && strcmp("--help", argv[1]) == 0)
 	{
 		printf("Usage: %s <input image> <preprocessing algorithm> <random point count> [lambda]\nLambda: controls Poisson noise. Default = 0, no noise\n", argv[0]);
@@ -84,13 +88,19 @@ int main(int argc, char *argv[])
 	}
 
 	SDL_Surface *surImage = IMG_Load(argv[1]);
-
+	
 	if (!surImage)
 	{
 		printf("Error loading image '%s': %s\n", argv[1], SDL_GetError());
 		SDL_Quit();
 		return 1;
 	}
+
+	SDL_Window *window = NULL;
+	window = SDL_CreateWindow("Program Carfindr jupi jej!", SDL_WINDOWPOS_UNDEFINED, SDL_WINDOWPOS_UNDEFINED, surImage->w, surImage->h, SDL_WINDOW_SHOWN);
+	SDL_Surface *surWin = SDL_GetWindowSurface(window);
+
+	SDL_BlitSurface(surImage, NULL, surWin, NULL);
 
 	int randomPointCount;
 	double lambda = 0.0;
@@ -99,8 +109,51 @@ int main(int argc, char *argv[])
 	{
 		lambda = atof(argv[4]);
 	}
+	// I'm gonna ignore the PPA choice because there's only one, sue me.
+
+	printf("Showing original image.\n");
+	SDL_UpdateWindowSurface(window);
+	SDL_Delay(1500);
+
+	if (lambda != 0.0)
+	{
+		printf("Applying Poisson noise.\n");
+		applyPoissonNoise(surWin, lambda);
+		SDL_UpdateWindowSurface(window);
+		SDL_Delay(1500);
+	}
+	
+	printf("Beginning the 'Fun Part'.\n");
+	int onCar = 0, notOnCar = 0;
+	int randX, randY;
+	double ratio, predictedArea;
+
+	for (int i = 0; i < randomPointCount; i++)
+	{
+		randX = rand() % surWin->w;
+		randY = rand() % surWin->h;
+
+		targetPixel = (Uint32*)((Uint8*)(surWin->pixels) + surWin->pitch * randY + surWin->format->BytesPerPixel * randX);
+		if (PPA_dominantChannel(surWin, randX, randY) == 1)
+		{
+			onCar++;
+			*targetPixel = SDL_MapRGB(surWin->format, 0, 255, 0);
+		}
+		else
+		{
+			notOnCar++;
+			*targetPixel = SDL_MapRGB(surWin->format, 255, 0, 0);
+		}
+		SDL_UpdateWindowSurface(window);
+	}
+	ratio = ((double)onCar)/((double)notOnCar);
+	predictedArea = ratio * surWin->w * surWin->h;
+	printf("On car: %d; Not on car: %d\nRatio: %f\n", onCar, notOnCar, ratio);
+	printf("Predicted side area of Car (in pixels): %f\n", predictedArea);
+	SDL_Delay(1500);
 	
 	
+	SDL_DestroyWindow(window);
 	SDL_Quit();
 	return 0;
 }
