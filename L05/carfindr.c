@@ -29,6 +29,30 @@ int poissonRandom(double lambda) // Borrowed from AI-generated L04 code
 	return k;
 }
 
+Uint8 clamp255(double v) { return v > 255.0 ? 255 : (Uint8)v; }
+
+void getRGB(SDL_Surface *s, int x, int y, Uint8 *r, Uint8 *g, Uint8 *b) // Clanker-made
+{
+    Uint8 *p = (Uint8*)s->pixels + y * s->pitch + x * s->format->BytesPerPixel;
+    Uint32 px = 0;
+    memcpy(&px, p, s->format->BytesPerPixel);
+    SDL_GetRGB(px, s->format, r, g, b);
+}
+
+int PPA_dominantChannelMean(SDL_Surface *s, int x, int y, int R) // Clanker-made
+{
+    long sumR = 0, sumG = 0, sumB = 0;
+    for (int dy = -R; dy <= R; dy++)
+        for (int dx = -R; dx <= R; dx++) {
+            int xx = x + dx, yy = y + dy;
+            if (xx < 0 || yy < 0 || xx >= s->w || yy >= s->h) continue;
+            Uint8 r, g, b;
+            getRGB(s, xx, yy, &r, &g, &b);
+            sumR += r; sumG += g; sumB += b;
+        }
+    return sumG > sumR && sumG > sumB;
+}
+
 // Returns 1 or 0 based on whether the dominant channel at given position is *green*
 int PPA_dominantChannel(SDL_Surface *sur, int x, int y)
 {
@@ -54,9 +78,9 @@ void applyPoissonNoise(SDL_Surface *sur, double lambda)
 			sourcePixel = (Uint32*)((Uint8*)(sur->pixels) + sur->pitch * y + sur->format->BytesPerPixel * x);
 			SDL_GetRGB(*sourcePixel, sur->format, &pixelR, &pixelG, &pixelB);
 
-			pixelR = poissonRandom(lambda * pixelR)/lambda;
-			pixelG = poissonRandom(lambda * pixelG)/lambda;
-			pixelB = poissonRandom(lambda * pixelB)/lambda;
+			pixelR = clamp255(poissonRandom(lambda * pixelR)/lambda);
+			pixelG = clamp255(poissonRandom(lambda * pixelG)/lambda);
+			pixelB = clamp255(poissonRandom(lambda * pixelB)/lambda);
 
 			*sourcePixel = SDL_MapRGB(sur->format, pixelR, pixelG, pixelB);
 		}
@@ -67,7 +91,7 @@ void applyPoissonNoise(SDL_Surface *sur, double lambda)
 
 int main(int argc, char *argv[])
 {
-	srand(time(NULL)); // Sue me.
+	srand(time(NULL));
 	Uint32 *targetPixel;
 
 	if (argc == 2 && strcmp("--help", argv[1]) == 0)
@@ -133,7 +157,7 @@ int main(int argc, char *argv[])
 	printf("Beginning the 'Fun Part'.\n");
 	int onCar = 0, notOnCar = 0;
 	int randX, randY;
-	double ratio, predictedArea;
+	double estimate, predictedArea;
 
 	for (int i = 0; i < randomPointCount; i++)
 	{
@@ -141,7 +165,7 @@ int main(int argc, char *argv[])
 		randY = rand() % surWin->h;
 
 		targetPixel = (Uint32*)((Uint8*)(surWin->pixels) + surWin->pitch * randY + surWin->format->BytesPerPixel * randX);
-		if (PPA_dominantChannel(surImage, randX, randY) == 1)
+		if (PPA_dominantChannelMean(surImage, randX, randY, 3) == 1)
 		{
 			onCar++;
 			*targetPixel = SDL_MapRGB(surWin->format, 0, 255, 0);
@@ -154,9 +178,9 @@ int main(int argc, char *argv[])
 		SDL_UpdateWindowSurface(window);
 	}
 	IMG_SavePNG(surWin, sampledFilename);
-	ratio = ((double)onCar)/((double)notOnCar);
-	predictedArea = ratio * surWin->w * surWin->h;
-	printf("On car: %d; Not on car: %d\nRatio: %f\n", onCar, notOnCar, ratio);
+	estimate = ((double)onCar)/((double)randomPointCount);
+	predictedArea = estimate * surWin->w * surWin->h;
+	printf("On car: %d; Not on car: %d\nEstimate: %f\n", onCar, notOnCar, estimate);
 	printf("Predicted side area of Car (in pixels): %f\n", predictedArea);
 	SDL_Delay(1500);
 	
