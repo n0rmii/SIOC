@@ -72,13 +72,13 @@ int main(int argc, char *argv[])
 
 	if (argc == 2 && strcmp("--help", argv[1]) == 0)
 	{
-		printf("Usage: %s <input image> <preprocessing algorithm> <random point count> [lambda]\nLambda: controls Poisson noise. Default = 0, no noise\n", argv[0]);
+		printf("Usage: %s <input image> <output images suffix> <random point count> [lambda]\nLambda: controls Poisson noise. Default = 0, no noise\n", argv[0]);
 		return 0;
 	}
 	if (argc < 4 || argc > 5)
 	{
 		printf("Incorrect number of arguments: %d\n", argc);
-		printf("Usage: %s <input image> <preprocessing algorithm> <random point count> [lambda]\nLambda: controls Poisson noise. Default = 0, no noise\n", argv[0]);
+		printf("Usage: %s <input image> <output images suffix> <random point count> [lambda]\nLambda: controls Poisson noise. Default = 0, no noise\n", argv[0]);
 		return 1;
 	}
 	
@@ -109,7 +109,11 @@ int main(int argc, char *argv[])
 	{
 		lambda = atof(argv[4]);
 	}
-	// I'm gonna ignore the PPA choice because there's only one, sue me.
+
+	char poissonFilename[100] = "poisson_";
+	char sampledFilename[100] = "sampled_";
+	strcat(poissonFilename, argv[2]);
+	strcat(sampledFilename, argv[2]);
 
 	printf("Showing original image.\n");
 	SDL_UpdateWindowSurface(window);
@@ -122,6 +126,7 @@ int main(int argc, char *argv[])
 		applyPoissonNoise(surImage, lambda);
 		SDL_BlitSurface(surImage, NULL, surWin, NULL);
 		SDL_UpdateWindowSurface(window);
+		IMG_SavePNG(surWin, poissonFilename);
 		SDL_Delay(1500);
 	}
 	
@@ -148,6 +153,7 @@ int main(int argc, char *argv[])
 		}
 		SDL_UpdateWindowSurface(window);
 	}
+	IMG_SavePNG(surWin, sampledFilename);
 	ratio = ((double)onCar)/((double)notOnCar);
 	predictedArea = ratio * surWin->w * surWin->h;
 	printf("On car: %d; Not on car: %d\nRatio: %f\n", onCar, notOnCar, ratio);
